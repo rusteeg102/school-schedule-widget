@@ -323,13 +323,13 @@ def parse_class_page(page: fitz.Page, header_hint: Word | None = None) -> list[d
             continue
         subject = " / ".join(subject_chunks)
         folded = subject.casefold()
-        if re.search(r"классн\w*\s+час", folded):
+        if number == 0 or re.search(r"классн\w*\s+час", folded):
             subject = "Классный час"
         elif folded.startswith("русский"):
             subject = "Русский язык"
         elif folded.startswith("физик"):
             subject = "Физика"
-        elif folded.startswith("информа") or folded.startswith("информат"):
+        elif folded.startswith("инф"):
             subject = "Информатика"
         # A lesson is yellow when most of its cell is filled. A small yellow
         # patch around just the cabinet is handled separately below.
