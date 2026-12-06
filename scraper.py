@@ -149,16 +149,6 @@ def locate_class(words: list[Word]) -> Word | None:
 def class_bounds(page: fitz.Page, words: list[Word], header: Word) -> tuple[float, float, float]:
     """Infer class columns from the header and the table's vector separators."""
     rules = horizontal_rules(page)
-    verticals = []
-    for drawing in page.get_drawings():
-        for item in drawing["items"]:
-            if item[0] == "l":
-                p0, p1 = item[1], item[2]
-                if abs(p0.x - p1.x) <= 1.2 and abs(p0.y - p1.y) > 8:
-                    verticals.append((p0.x + p1.x) / 2)
-            elif item[0] == "re":
-                verticals.extend([item[1].x0, item[1].x1])
-    verticals = sorted(verticals)
     # Header row spans the whole class group, while columns beneath it may split
     # by subgroup. Find its nearest upper/lower horizontal rules, then the closest
     # enclosing vertical separators at that y band.
@@ -167,10 +157,21 @@ def class_bounds(page: fitz.Page, words: list[Word], header: Word) -> tuple[floa
     if not above or not below:
         raise RuntimeError("Не удалось определить границы строки заголовка 11.1")
     y_top, y_bottom = max(above), min(below)
+    # Only use verticals that border the class-title row. A subgroup divider
+    # starts below this row and must not be mistaken for the class's outer edge.
     relevant = []
-    for x in verticals:
-        if any(abs(y_top - y) < 2 for y in rules) and x >= 0:
-            relevant.append(x)
+    for drawing in page.get_drawings():
+        for item in drawing["items"]:
+            if item[0] == "l":
+                p0, p1 = item[1], item[2]
+                if abs(p0.x - p1.x) <= 1.2 and abs(p0.y - p1.y) > 8:
+                    low, high = min(p0.y, p1.y), max(p0.y, p1.y)
+                    if low <= y_bottom + 1 and high >= y_top - 1:
+                        relevant.append((p0.x + p1.x) / 2)
+            elif item[0] == "re":
+                rect = item[1]
+                if rect.y0 <= y_bottom + 1 and rect.y1 >= y_top - 1:
+                    relevant.extend([rect.x0, rect.x1])
     # The enclosing header edges are the nearest vector x-lines to either side
     # of the OCR header center; use header text extent as a fallback.
     lefts = [x for x in relevant if x < header.x0]
@@ -180,7 +181,7 @@ def class_bounds(page: fitz.Page, words: list[Word], header: Word) -> tuple[floa
     x0, x1 = max(lefts), min(rights)
     # Some PDFs have split header text and a merged header; widen to the next
     # rule if the OCR label appears close to an edge.
-    if header.x0 - x0 > 80 or x1 - header.x1 > 80:
+    if not 80 <= x1 - x0 <= 350:
         raise RuntimeError("Необычная ширина колонки 11.1; отказ от неверного расписания")
     return x0, x1, y_bottom
 
