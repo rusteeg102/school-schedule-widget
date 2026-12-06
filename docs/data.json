@@ -3,7 +3,7 @@
   "class": "11.1",
   "location": "Берёзовая, 1",
   "source": "https://co-kudrovo-r41.gosweb.gosuslugi.ru/netcat_files/userfiles/Zamena_na_7_dekabrya.pdf",
-  "updatedAt": "2026-12-06T22:56+03:00",
+  "updatedAt": "2026-12-06T22:58+03:00",
   "page": 14,
   "lessons": [
     {
@@ -25,15 +25,6 @@
       "roomHighlighted": false
     },
     {
-      "number": 1,
-      "start": "08:30",
-      "end": "09:05",
-      "subject": "Копь",
-      "room": null,
-      "substitution": false,
-      "roomHighlighted": false
-    },
-    {
       "number": 2,
       "start": "09:20",
       "end": "09:55",
@@ -43,28 +34,10 @@
       "roomHighlighted": false
     },
     {
-      "number": 2,
-      "start": "09:20",
-      "end": "09:55",
-      "subject": "Копь",
-      "room": null,
-      "substitution": false,
-      "roomHighlighted": false
-    },
-    {
       "number": 3,
       "start": "10:10",
       "end": "10:45",
-      "subject": "Русский 931",
-      "room": null,
-      "substitution": false,
-      "roomHighlighted": false
-    },
-    {
-      "number": 3,
-      "start": "10:10",
-      "end": "10:45",
-      "subject": "Гли(",
+      "subject": "Русский а?!",
       "room": null,
       "substitution": false,
       "roomHighlighted": false
@@ -73,16 +46,7 @@
       "number": 4,
       "start": "10:55",
       "end": "11:30",
-      "subject": "Русский 931",
-      "room": null,
-      "substitution": false,
-      "roomHighlighted": false
-    },
-    {
-      "number": 4,
-      "start": "10:55",
-      "end": "11:30",
-      "subject": "Гли(",
+      "subject": "Русский а?!",
       "room": null,
       "substitution": false,
       "roomHighlighted": false
@@ -91,7 +55,7 @@
       "number": 5,
       "start": "11:50",
       "end": "12:25",
-      "subject": "Mudopmar 3 4 97,",
+      "subject": "Информат 207",
       "room": null,
       "substitution": false,
       "roomHighlighted": false
