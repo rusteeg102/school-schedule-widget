@@ -217,16 +217,18 @@ def parse_class_page(page: fitz.Page, header_hint: Word | None = None) -> list[d
     if not rows:
         raise RuntimeError("В таблице не обнаружены строки уроков класса 11.1")
 
-    # Determine the two subgroup split from vertical rules inside the group.
-    verticals = []
+    # Keep vector line extents: some timetable rows merge both subgroups, while
+    # other rows draw a divider between them.
+    vertical_segments = []
     for drawing in page.get_drawings():
         for item in drawing["items"]:
-            if item[0] == "l" and abs(item[1].x - item[2].x) <= 1.2:
-                x = (item[1].x + item[2].x) / 2
-                if x0 + 8 < x < x1 - 8:
-                    verticals.append(x)
-    center = (x0 + x1) / 2
-    split = min(verticals, key=lambda x: abs(x - center)) if verticals else center
+            if item[0] == "l":
+                p0, p1 = item[1], item[2]
+                if abs(p0.x - p1.x) <= 1.2 and abs(p0.y - p1.y) > 8:
+                    vertical_segments.append(((p0.x + p1.x) / 2, min(p0.y, p1.y), max(p0.y, p1.y)))
+            elif item[0] == "re":
+                rect = item[1]
+                vertical_segments.extend([(rect.x0, rect.y0, rect.y1), (rect.x1, rect.y0, rect.y1)])
     scale = 3.0
     lessons = []
     lesson_number = 0
@@ -243,24 +245,32 @@ def parse_class_page(page: fitz.Page, header_hint: Word | None = None) -> list[d
             (8, 0): 0, (8, 30): 1, (9, 20): 2, (10, 10): 3,
             (10, 55): 4, (11, 50): 5, (12, 45): 6, (13, 30): 7,
         }
-        # OCR each subgroup cell independently, which handles separate lessons
-        # and a lesson shown to both halves. Include text across the full cell.
-        cells = [(x0, split), (split, x1)]
+        # Split this row only if an actual vertical line crosses it. PDF tables
+        # often merge subgroup 1 and 2 for a shared lesson.
+        splits = sorted({x for x, y0, y1 in vertical_segments
+                         if x0 + 8 < x < x1 - 8 and min(y1, bottom) - max(y0, top) > 10})
+        center = (x0 + x1) / 2
+        split = min(splits, key=lambda x: abs(x - center)) if splits else None
+        edges = [x0] + ([split] if split is not None else []) + [x1]
+        cells = list(zip(edges, edges[1:]))
         combined = []
         for cell_x0, cell_x1 in cells:
-            box = (cell_x0 + 1, top + 1, cell_x1 - 1, bottom - 1)
+            # Subject and cabinet are at the top of a lesson cell; cutting off
+            # the lower teacher line makes the OCR less likely to mix it in.
+            box = (cell_x0 + 1, top + 1, cell_x1 - 1, top + (bottom - top) * 0.68)
             crop = image.crop(tuple(int(v * scale) for v in box))
             text = pytesseract.image_to_string(
                 ImageOps.autocontrast(crop), lang="rus+eng", config="--psm 6"
             )
             clean = " ".join(text.split())
             if clean:
-                combined.append((clean, yellow_ratio(image, box, scale)))
+                whole_box = (cell_x0 + 1, top + 1, cell_x1 - 1, bottom - 1)
+                combined.append((clean, yellow_ratio(image, whole_box, scale), text))
         # Blank or fully yellow cells marked “Нет урока” are intentionally omitted.
-        meaningful = [(text, yellow) for text, yellow in combined
+        meaningful = [(text, yellow, raw) for text, yellow, raw in combined
                       if not re.search(r"нет\s+урока", text, re.I)
                       and re.search(r"[А-Яа-яЁёA-Za-z]{3,}", text)]
-        texts = [t for t, _ in meaningful]
+        texts = [t for t, _, _ in meaningful]
         full = " / ".join(texts)
         is_class_hour = bool(re.search(r"классн\w*\s+час", full, re.I))
         if first_clock in clock_numbers:
@@ -277,16 +287,24 @@ def parse_class_page(page: fitz.Page, header_hint: Word | None = None) -> list[d
         # OCR cell text is multi-line: remove room and teacher after vertical bar
         # where available, keeping the lesson's first textual line.
         subject_chunks = []
-        for text, _ in meaningful:
-            before_teacher = text.split("|")[0]
-            before_room = re.split(r"\b\d[.,]\d[.,]\d{2,}", before_teacher)[0]
-            subject = re.sub(r"\s+", " ", before_room).strip(" .|:-")
+        for text, _, raw in meaningful:
+            lines = [re.sub(r"\s+", " ", line).strip(" .|:-")
+                     for line in raw.splitlines() if line.strip()]
+            # Use OCR's first text line. If a wrapped subject continues onto a
+            # line containing the room, append only the part before the room.
+            first = lines[0] if lines else text
+            if (room_match and len(lines) > 1
+                    and not re.search(r"\b\d[.,]\d[.,]\d{2,}", first)
+                    and len(first) < 14):
+                first += " " + re.split(r"\b\d[.,]\d[.,]\d{2,}", lines[1])[0]
+            subject = re.split(r"\b\d[.,]\d[.,]\d{2,}", first)[0]
+            subject = re.sub(r"\s+", " ", subject).strip(" .|:-")
             if subject and subject.casefold() not in {s.casefold() for s in subject_chunks}:
                 subject_chunks.append(subject)
-        subject = " / ".join(subject_chunks) or texts[0].splitlines()[0][:80]
+        subject = " / ".join(subject_chunks) or texts[0][:80]
         # A lesson is yellow when most of its cell is filled. A small yellow
         # patch around just the cabinet is handled separately below.
-        is_substitution = any(yellow > 0.42 for _, yellow in meaningful)
+        is_substitution = any(yellow > 0.42 for _, yellow, _ in meaningful)
         room_yellow = False
         if room_match:
             for word in words:
