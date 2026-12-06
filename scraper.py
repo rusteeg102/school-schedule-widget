@@ -197,6 +197,8 @@ def yellow_ratio(image: Image.Image, box: tuple[float, float, float, float], sca
 
 def parse_class_page(page: fitz.Page, header_hint: Word | None = None) -> list[dict]:
     image, words = ocr_page(page)
+    digital_words = [Word(str(w[4]), float(w[0]), float(w[1]), float(w[2]), float(w[3]))
+                       for w in page.get_text("words")]
     header = header_hint or locate_class(words)
     if not header:
         return []
@@ -266,12 +268,25 @@ def parse_class_page(page: fitz.Page, header_hint: Word | None = None) -> list[d
             clean = " ".join(text.split())
             if clean:
                 whole_box = (cell_x0 + 1, top + 1, cell_x1 - 1, bottom - 1)
-                combined.append((clean, yellow_ratio(image, whole_box, scale), text))
+                # Numeric room labels survive the PDF's broken Cyrillic font
+                # mapping, so read them from vector text at this cell position.
+                numeric_rooms = [w for w in digital_words
+                                 if re.search(r"\d[.,]\d[.,]\d{2,}", w.text)
+                                 and cell_x0 - 1 <= (w.x0 + w.x1) / 2 <= cell_x1 + 1
+                                 and top <= (w.y0 + w.y1) / 2 < top + (bottom - top) * 0.62]
+                numeric_rooms.sort(key=lambda w: abs((w.y0 + w.y1) / 2 - (top + bottom) / 2))
+                vector_room = numeric_rooms[0].text if numeric_rooms else None
+                room_word_box = ((numeric_rooms[0].x0, numeric_rooms[0].y0,
+                                  numeric_rooms[0].x1, numeric_rooms[0].y1)
+                                 if numeric_rooms else None)
+                combined.append((clean, yellow_ratio(image, whole_box, scale), text, vector_room,
+                                 whole_box, room_word_box))
         # Blank or fully yellow cells marked “Нет урока” are intentionally omitted.
-        meaningful = [(text, yellow, raw) for text, yellow, raw in combined
+        meaningful = [(text, yellow, raw, room_text, box, room_word_box)
+                      for text, yellow, raw, room_text, box, room_word_box in combined
                       if not re.search(r"нет\s+урока", text, re.I)
                       and re.search(r"[А-Яа-яЁёA-Za-z]{3,}", text)]
-        texts = [t for t, _, _ in meaningful]
+        texts = [t for t, _, _, _, _, _ in meaningful]
         full = " / ".join(texts)
         is_class_hour = bool(re.search(r"классн\w*\s+час", full, re.I))
         if first_clock in clock_numbers:
@@ -284,11 +299,13 @@ def parse_class_page(page: fitz.Page, header_hint: Word | None = None) -> list[d
         if not meaningful:
             continue
         room_match = re.search(r"\b\d[.,]\d[.,]\d{2,}(?:[-/]\d[.,]?\d+)?\b", full)
-        room = room_match.group(0).replace(",", ".") if room_match else None
+        vector_rooms = [room for _, _, _, room, _, _ in meaningful if room]
+        room = (vector_rooms[0] if vector_rooms else room_match.group(0) if room_match else None)
+        room = room.rstrip(".").replace(",", ".") if room else None
         # OCR cell text is multi-line: remove room and teacher after vertical bar
         # where available, keeping the lesson's first textual line.
         subject_chunks = []
-        for text, _, raw in meaningful:
+        for text, _, raw, _, _, _ in meaningful:
             lines = [re.sub(r"\s+", " ", line).strip(" .|:-")
                      for line in raw.splitlines() if line.strip()]
             # Use OCR's first text line. If a wrapped subject continues onto a
@@ -307,17 +324,20 @@ def parse_class_page(page: fitz.Page, header_hint: Word | None = None) -> list[d
         if not subject_chunks:
             continue
         subject = " / ".join(subject_chunks)
+        folded = subject.casefold()
+        if re.search(r"классн\w*\s+час", folded):
+            subject = "Классный час"
+        elif folded.startswith("русский"):
+            subject = "Русский язык"
+        elif folded.startswith("информа") or folded.startswith("информат"):
+            subject = "Информатика"
         # A lesson is yellow when most of its cell is filled. A small yellow
         # patch around just the cabinet is handled separately below.
-        is_substitution = any(yellow > 0.42 for _, yellow, _ in meaningful)
+        is_substitution = any(yellow > 0.42 for _, yellow, _, _, _, _ in meaningful)
         room_yellow = False
-        if room_match:
-            for word in words:
-                if (re.search(r"\d[.,]\d[.,]\d{2,}", word.text)
-                        and top <= (word.y0 + word.y1) / 2 < bottom
-                        and x0 <= (word.x0 + word.x1) / 2 <= x1):
-                    if yellow_ratio(image, (word.x0, word.y0, word.x1, word.y1), scale) > 0.22:
-                        room_yellow = True
+        for _, _, _, room_text, _, room_word_box in meaningful:
+            if room_text and room_word_box and yellow_ratio(image, room_word_box, scale) > 0.22:
+                room_yellow = True
         if re.search(r"нет\s+урока", full, re.I):
             continue
         lessons.append({
