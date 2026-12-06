@@ -166,11 +166,11 @@ def class_bounds(page: fitz.Page, words: list[Word], header: Word) -> tuple[floa
                 p0, p1 = item[1], item[2]
                 if abs(p0.x - p1.x) <= 1.2 and abs(p0.y - p1.y) > 8:
                     low, high = min(p0.y, p1.y), max(p0.y, p1.y)
-                    if low <= y_bottom + 1 and high >= y_top - 1:
+                    if low <= y_bottom + 0.1 and high >= y_top - 0.1:
                         relevant.append((p0.x + p1.x) / 2)
             elif item[0] == "re":
                 rect = item[1]
-                if rect.y0 <= y_bottom + 1 and rect.y1 >= y_top - 1:
+                if rect.y0 <= y_bottom + 0.1 and rect.y1 >= y_top - 0.1:
                     relevant.extend([rect.x0, rect.x1])
     # The enclosing header edges are the nearest vector x-lines to either side
     # of the OCR header center; use header text extent as a fallback.
@@ -254,6 +254,11 @@ def parse_class_page(page: fitz.Page, header_hint: Word | None = None) -> list[d
             (8, 0): 0, (8, 30): 1, (9, 20): 2, (10, 10): 3,
             (10, 55): 4, (11, 50): 5, (12, 45): 6, (13, 30): 7,
         }
+        # A long table can contain horizontal dividers from adjacent classes.
+        # Their band may hold the end of one time range; only use recognized
+        # lesson starts, never the trailing 09:05/09:55/etc. as extra lessons.
+        if first_clock not in clock_numbers:
+            continue
         # Split this row only if an actual vertical line crosses it. PDF tables
         # often merge subgroup 1 and 2 for a shared lesson.
         splits = sorted({x for x, y0, y1 in vertical_segments
