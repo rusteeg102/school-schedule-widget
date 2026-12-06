@@ -76,9 +76,12 @@ def fetch_pdf(target: dt.date) -> tuple[bytes, str]:
             and (not year or int(year) % 100 == target.year % 100)
             for day, month, year in dates
         )
-        candidates.append((not matches_target, href, label))
+        # A dated PDF for a different day is stale. Keep only matching dates;
+        # undated documents remain eligible as a fallback.
+        if matches_target or not dates:
+            candidates.append((not matches_target, href, label))
     if not candidates:
-        raise RuntimeError("На странице школы не найдены PDF-файлы замен")
+        raise RuntimeError(f"На странице школы нет PDF замен на {target:%d.%m.%Y}")
     candidates.sort(key=lambda item: item[0])
 
     errors = []
