@@ -100,7 +100,7 @@ def ocr_page(page: fitz.Page) -> tuple[Image.Image, list[Word]]:
     pix = page.get_pixmap(matrix=fitz.Matrix(scale, scale), alpha=False)
     image = Image.open(BytesIO(pix.tobytes("png"))).convert("RGB")
     data = pytesseract.image_to_data(
-        ImageOps.autocontrast(image), lang="rus+eng", config="--psm 11",
+        ImageOps.autocontrast(image), lang="rus", config="--psm 11",
         output_type=Output.DICT,
     )
     words = []
@@ -257,10 +257,11 @@ def parse_class_page(page: fitz.Page, header_hint: Word | None = None) -> list[d
         for cell_x0, cell_x1 in cells:
             # Subject and cabinet are at the top of a lesson cell; cutting off
             # the lower teacher line makes the OCR less likely to mix it in.
-            box = (cell_x0 + 1, top + 1, cell_x1 - 1, top + (bottom - top) * 0.68)
+            content_fraction = 0.92 if first_clock == (8, 0) else 0.58
+            box = (cell_x0 + 1, top + 1, cell_x1 - 1, top + (bottom - top) * content_fraction)
             crop = image.crop(tuple(int(v * scale) for v in box))
             text = pytesseract.image_to_string(
-                ImageOps.autocontrast(crop), lang="rus+eng", config="--psm 6"
+                ImageOps.autocontrast(crop), lang="rus", config="--psm 6"
             )
             clean = " ".join(text.split())
             if clean:
@@ -299,9 +300,13 @@ def parse_class_page(page: fitz.Page, header_hint: Word | None = None) -> list[d
                 first += " " + re.split(r"\b\d[.,]\d[.,]\d{2,}", lines[1])[0]
             subject = re.split(r"\b\d[.,]\d[.,]\d{2,}", first)[0]
             subject = re.sub(r"\s+", " ", subject).strip(" .|:-")
-            if subject and subject.casefold() not in {s.casefold() for s in subject_chunks}:
+            letters = re.sub(r"[^А-Яа-яЁё]", "", subject)
+            if (subject and (len(letters) >= 5 or subject.upper() in {"ИЗО", "ОБЖ", "МХК"})
+                    and subject.casefold() not in {s.casefold() for s in subject_chunks}):
                 subject_chunks.append(subject)
-        subject = " / ".join(subject_chunks) or texts[0][:80]
+        if not subject_chunks:
+            continue
+        subject = " / ".join(subject_chunks)
         # A lesson is yellow when most of its cell is filled. A small yellow
         # patch around just the cabinet is handled separately below.
         is_substitution = any(yellow > 0.42 for _, yellow, _ in meaningful)
