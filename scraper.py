@@ -140,7 +140,7 @@ def horizontal_rules(page: fitz.Page) -> list[float]:
 
 
 def locate_class(words: list[Word]) -> Word | None:
-    candidates = [w for w in words if re.fullmatch(r"11[.,]1\.?", w.text)]
+    candidates = [w for w in words if re.fullmatch(r"11\s*[.,]\s*1\.?", w.text.strip())]
     # Header occurrences sit above the timetable body. If OCR sees a lesson
     # numbered 11.1 elsewhere, choose the highest occurrence on the page.
     return min(candidates, key=lambda w: w.y0) if candidates else None
@@ -195,9 +195,9 @@ def yellow_ratio(image: Image.Image, box: tuple[float, float, float, float], sca
     return yellow / len(pixels)
 
 
-def parse_class_page(page: fitz.Page) -> list[dict]:
+def parse_class_page(page: fitz.Page, header_hint: Word | None = None) -> list[dict]:
     image, words = ocr_page(page)
-    header = locate_class(words)
+    header = header_hint or locate_class(words)
     if not header:
         return []
     x0, x1, header_bottom = class_bounds(page, words, header)
@@ -311,12 +311,24 @@ def parse_class_page(page: fitz.Page) -> list[dict]:
 
 def parse_pdf(pdf_bytes: bytes, source_url: str, day: dt.date) -> dict:
     document = fitz.open(stream=pdf_bytes, filetype="pdf")
+    selected: tuple[int, Word] | None = None
     for page_index, page in enumerate(document):
-        _, words = ocr_page(page)
-        header = locate_class(words)
+        # These PDFs contain searchable vector text even though their embedded
+        # font map garbles Cyrillic. The numeric class label remains readable.
+        digital_words = [Word(str(w[4]), float(w[0]), float(w[1]), float(w[2]), float(w[3]))
+                           for w in page.get_text("words")]
+        header = locate_class(digital_words)
         if not header:
-            continue
-        lessons = parse_class_page(page)
+            # Some future schedules may be scanned images; OCR only as fallback.
+            _, ocr_words = ocr_page(page)
+            header = locate_class(ocr_words)
+        if header:
+            selected = (page_index, header)
+            break
+    if selected:
+        page_index, header = selected
+        page = document[page_index]
+        lessons = parse_class_page(page, header)
         return {
             "date": day.isoformat(),
             "class": CLASS_LABEL,
