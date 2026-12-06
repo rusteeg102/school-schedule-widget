@@ -204,7 +204,6 @@ def parse_class_page(page: fitz.Page, header_hint: Word | None = None) -> list[d
     if not header:
         return []
     x0, x1, header_bottom = class_bounds(page, words, header)
-    print(f"Detected class 11.1 bounds x={x0:.1f}..{x1:.1f}, header y={header_bottom:.1f}")
     rules = [y for y in horizontal_rules(page) if y > header_bottom + 2]
     # Use the adjacent time column to identify actual timetable rows. This skips
     # the 1/2 subgroup heading and remains correct when the table moves on page.
@@ -235,19 +234,11 @@ def parse_class_page(page: fitz.Page, header_hint: Word | None = None) -> list[d
                 vertical_segments.extend([(rect.x0, rect.y0, rect.y1), (rect.x1, rect.y0, rect.y1)])
     scale = 3.0
     lessons = []
-    lesson_number = 0
     for top, bottom in rows:
-        if lesson_number > 7:
-            break
         row_words = [w for w in words if top <= (w.y0 + w.y1) / 2 < bottom
                      and x0 - 82 <= (w.x0 + w.x1) / 2 < x0]
         row_words.sort(key=lambda w: (w.y0, w.x0))
         row_clock = " ".join(w.text for w in row_words).replace(",", ".")
-        room_hits = [w.text for w in digital_words
-                     if re.search(r"\d[.,]\d[.,]\d{2,}", w.text)
-                     and x0 <= (w.x0 + w.x1) / 2 <= x1
-                     and top <= (w.y0 + w.y1) / 2 < bottom]
-        print(f"Row y={top:.1f}..{bottom:.1f}, clock={row_clock!r}, room labels={room_hits}")
         clock_match = re.search(r"(\d{1,2})[.:](\d{2})", row_clock)
         first_clock = tuple(map(int, clock_match.groups())) if clock_match else None
         clock_numbers = {
@@ -300,20 +291,15 @@ def parse_class_page(page: fitz.Page, header_hint: Word | None = None) -> list[d
                       and re.search(r"[А-Яа-яЁёA-Za-z]{3,}", text)]
         texts = [t for t, _, _, _, _, _ in meaningful]
         full = " / ".join(texts)
-        is_class_hour = bool(re.search(r"классн\w*\s+час", full, re.I))
-        if first_clock in clock_numbers:
-            number = clock_numbers[first_clock]
-        elif is_class_hour:
-            number = 0
-        else:
-            lesson_number += 1
-            number = lesson_number
+        number = clock_numbers[first_clock]
         if not meaningful:
             continue
         room_match = re.search(r"\b\d[.,]\d[.,]\d{2,}(?:[-/]\d[.,]?\d+)?\b", full)
-        vector_rooms = [room for _, _, _, room, _, _ in meaningful if room]
-        room = (vector_rooms[0] if vector_rooms else room_match.group(0) if room_match else None)
-        room = room.rstrip(".").replace(",", ".") if room else None
+        vector_rooms = list(dict.fromkeys(
+            room.rstrip(".").replace(",", ".")
+            for _, _, _, room, _, _ in meaningful if room
+        ))
+        room = " / ".join(vector_rooms) if vector_rooms else room_match.group(0).rstrip(".").replace(",", ".") if room_match else None
         # OCR cell text is multi-line: remove room and teacher after vertical bar
         # where available, keeping the lesson's first textual line.
         subject_chunks = []
@@ -341,6 +327,8 @@ def parse_class_page(page: fitz.Page, header_hint: Word | None = None) -> list[d
             subject = "Классный час"
         elif folded.startswith("русский"):
             subject = "Русский язык"
+        elif folded.startswith("физик"):
+            subject = "Физика"
         elif folded.startswith("информа") or folded.startswith("информат"):
             subject = "Информатика"
         # A lesson is yellow when most of its cell is filled. A small yellow
