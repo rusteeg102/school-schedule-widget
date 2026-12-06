@@ -3,15 +3,15 @@
   "class": "11.1",
   "location": "Берёзовая, 1",
   "source": "https://co-kudrovo-r41.gosweb.gosuslugi.ru/netcat_files/userfiles/Zamena_na_7_dekabrya.pdf",
-  "updatedAt": "2026-12-06T23:06+03:00",
+  "updatedAt": "2026-12-06T23:07+03:00",
   "page": 14,
   "lessons": [
     {
       "number": 0,
       "start": "08:00",
       "end": "08:20",
-      "subject": "Классный час",
-      "room": null,
+      "subject": "К й \"Р ласеный час азговоры о",
+      "room": "3.4.04-1",
       "substitution": false,
       "roomHighlighted": false
     },
@@ -19,8 +19,8 @@
       "number": 1,
       "start": "08:30",
       "end": "09:05",
-      "subject": "Физика",
-      "room": null,
+      "subject": "Физика 20°",
+      "room": "2.2.08",
       "substitution": false,
       "roomHighlighted": false
     },
@@ -28,8 +28,8 @@
       "number": 2,
       "start": "09:20",
       "end": "09:55",
-      "subject": "Физика",
-      "room": null,
+      "subject": "Физика 2 0",
+      "room": "2.2.08",
       "substitution": false,
       "roomHighlighted": false
     },
@@ -38,7 +38,7 @@
       "start": "10:10",
       "end": "10:45",
       "subject": "Русский язык",
-      "room": null,
+      "room": "2.2.06",
       "substitution": false,
       "roomHighlighted": false
     },
@@ -47,7 +47,7 @@
       "start": "10:55",
       "end": "11:30",
       "subject": "Русский язык",
-      "room": null,
+      "room": "2.2.06",
       "substitution": false,
       "roomHighlighted": false
     },
