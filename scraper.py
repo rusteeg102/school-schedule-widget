@@ -204,6 +204,7 @@ def parse_class_page(page: fitz.Page, header_hint: Word | None = None) -> list[d
     if not header:
         return []
     x0, x1, header_bottom = class_bounds(page, words, header)
+    print(f"Detected class 11.1 bounds x={x0:.1f}..{x1:.1f}, header y={header_bottom:.1f}")
     rules = [y for y in horizontal_rules(page) if y > header_bottom + 2]
     # Use the adjacent time column to identify actual timetable rows. This skips
     # the 1/2 subgroup heading and remains correct when the table moves on page.
@@ -242,6 +243,11 @@ def parse_class_page(page: fitz.Page, header_hint: Word | None = None) -> list[d
                      and x0 - 82 <= (w.x0 + w.x1) / 2 < x0]
         row_words.sort(key=lambda w: (w.y0, w.x0))
         row_clock = " ".join(w.text for w in row_words).replace(",", ".")
+        room_hits = [w.text for w in digital_words
+                     if re.search(r"\d[.,]\d[.,]\d{2,}", w.text)
+                     and x0 <= (w.x0 + w.x1) / 2 <= x1
+                     and top <= (w.y0 + w.y1) / 2 < bottom]
+        print(f"Row y={top:.1f}..{bottom:.1f}, clock={row_clock!r}, room labels={room_hits}")
         clock_match = re.search(r"(\d{1,2})[.:](\d{2})", row_clock)
         first_clock = tuple(map(int, clock_match.groups())) if clock_match else None
         clock_numbers = {
