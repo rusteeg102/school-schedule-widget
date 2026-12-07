@@ -259,13 +259,10 @@ def parse_class_page(page: fitz.Page, header_hint: Word | None = None) -> list[d
         top, bottom = max(above), min(below)
         if not 12 <= bottom - top <= 115:
             continue
-        # Ignore the 11.1 title row itself and duplicate start labels.
-        if top < header_bottom and bottom > header_top:
-            continue
         start = f"{int(match.group(1)):02d}:{match.group(2)}"
         time_words = [w for w in digital_words
                       if time_x0 <= (w.x0 + w.x1) / 2 <= time_x1
-                      and center_y < (w.y0 + w.y1) / 2 <= center_y + 28
+                      and center_y < (w.y0 + w.y1) / 2 <= center_y + 34
                       and re.fullmatch(r"\d{1,2}[.:,]\d{2}", w.text.strip())]
         time_words.sort(key=lambda w: w.y0)
         end = None
@@ -274,6 +271,13 @@ def parse_class_page(page: fitz.Page, header_hint: Word | None = None) -> list[d
             if end_match:
                 hour_match = re.search(r"(\d{1,2})[.:,]\d{2}", time_words[0].text.strip())
                 end = f"{int(hour_match.group(1)):02d}:{end_match.group(1)}"
+                end_center = (time_words[0].y0 + time_words[0].y1) / 2
+                later_rules = [y for y in rules if y > end_center]
+                if later_rules:
+                    bottom = max(bottom, min(later_rules))
+        # Ignore the 11.1 title row itself and duplicate start labels.
+        if top < header_bottom and bottom > header_top:
+            continue
         number_words = [w for w in digital_words
                         if x0 - 112 <= (w.x0 + w.x1) / 2 < x0 - 52
                         and top - 2 <= (w.y0 + w.y1) / 2 < bottom + 2
