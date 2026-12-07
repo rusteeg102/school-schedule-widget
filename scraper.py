@@ -310,6 +310,10 @@ def parse_class_page(page: fitz.Page, header_hint: Word | None = None) -> list[d
         row_words = [w for w in words if top <= (w.y0 + w.y1) / 2 < bottom
                      and x0 - 82 <= (w.x0 + w.x1) / 2 < x0]
         number = printed_number if printed_number is not None else (0 if start_time == "08:00" else row_index)
+        row_room_words = [w for w in digital_words
+                          if re.search(r"\d[.,]\d[.,]\d{2,}", w.text)
+                          and x0 <= (w.x0 + w.x1) / 2 <= x1
+                          and top <= (w.y0 + w.y1) / 2 < bottom]
         # Split this row only if an actual vertical line crosses it. PDF tables
         # often merge subgroup 1 and 2 for a shared lesson.
         splits = sorted({x for x, y0, y1 in vertical_segments
@@ -355,9 +359,12 @@ def parse_class_page(page: fitz.Page, header_hint: Word | None = None) -> list[d
             continue
         room_match = re.search(r"\b\d[.,]\d[.,]\d{2,}(?:[-/]\d[.,]?\d+)?\b", full)
         vector_rooms = list(dict.fromkeys(
+            w.text.rstrip(".").replace(",", ".") for w in row_room_words
+        ))
+        vector_rooms.extend(room for room in list(dict.fromkeys(
             room.rstrip(".").replace(",", ".")
             for _, _, _, room, _, _ in meaningful if room
-        ))
+        )) if room not in vector_rooms)
         room = " / ".join(vector_rooms) if vector_rooms else room_match.group(0).rstrip(".").replace(",", ".") if room_match else None
         # OCR cell text is multi-line: remove room and teacher after vertical bar
         # where available, keeping the lesson's first textual line.
@@ -390,10 +397,17 @@ def parse_class_page(page: fitz.Page, header_hint: Word | None = None) -> list[d
             subject = "Физика"
         elif folded.startswith("инф"):
             subject = "Информатика"
+        elif re.sub(r"[^а-яё]", "", folded).startswith("информ"):
+            subject = "Информатика"
+        elif re.sub(r"[^а-яё]", "", folded).startswith("англи"):
+            subject = "Английский язык"
         # A lesson is yellow when most of its cell is filled. A small yellow
         # patch around just the cabinet is handled separately below.
         is_substitution = any(yellow > 0.42 for _, yellow, _, _, _, _ in meaningful)
         room_yellow = False
+        if any(yellow_ratio(image, (w.x0, w.y0, w.x1, w.y1), scale) > 0.22
+               for w in row_room_words):
+            room_yellow = True
         for _, _, _, room_text, _, room_word_box in meaningful:
             if room_text and room_word_box and yellow_ratio(image, room_word_box, scale) > 0.22:
                 room_yellow = True
