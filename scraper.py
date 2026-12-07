@@ -132,6 +132,45 @@ def horizontal_rules(page: fitz.Page) -> list[float]:
     return merged
 
 
+def class_horizontal_rules(page: fitz.Page, x0: float, x1: float) -> list[float]:
+    """Keep only row borders that cover the class group, not neighboring grids."""
+    segments = []
+    for drawing in page.get_drawings():
+        for item in drawing["items"]:
+            if item[0] == "l":
+                p0, p1 = item[1], item[2]
+                if abs(p0.y - p1.y) <= 1.2 and abs(p0.x - p1.x) > 8:
+                    segments.append(((p0.y + p1.y) / 2, min(p0.x, p1.x), max(p0.x, p1.x)))
+            elif item[0] == "re":
+                rect = item[1]
+                if rect.width > 8:
+                    segments.extend([(rect.y0, rect.x0, rect.x1), (rect.y1, rect.x0, rect.x1)])
+    clusters = []
+    for y, left, right in sorted(segments):
+        if clusters and abs(y - clusters[-1][0]) < 1.5:
+            clusters[-1][1].append((left, right))
+        else:
+            clusters.append([y, [(left, right)]])
+    required = (x1 - x0) * 0.42
+    result = []
+    for y, intervals in clusters:
+        clipped = sorted((max(x0, left), min(x1, right)) for left, right in intervals
+                         if min(x1, right) > max(x0, left))
+        coverage = 0.0
+        if clipped:
+            left, right = clipped[0]
+            for next_left, next_right in clipped[1:]:
+                if next_left <= right + 1.5:
+                    right = max(right, next_right)
+                else:
+                    coverage += right - left
+                    left, right = next_left, next_right
+            coverage += right - left
+        if coverage >= required:
+            result.append(y)
+    return result
+
+
 def locate_class(words: list[Word]) -> Word | None:
     candidates = [w for w in words if re.fullmatch(r"11\s*[.,]\s*1\.?", w.text.strip())]
     # Header occurrences sit above the timetable body. If OCR sees a lesson
@@ -197,7 +236,7 @@ def parse_class_page(page: fitz.Page, header_hint: Word | None = None) -> list[d
     if not header:
         return []
     x0, x1, header_top, header_bottom = class_bounds(page, words, header)
-    rules = horizontal_rules(page)
+    rules = class_horizontal_rules(page, x0, x1)
     # Timetable headings can sit above or below the lesson grid. Find each row
     # from its printed start time in the adjacent time column, then use the
     # nearest horizontal rules for that row's bounds.
