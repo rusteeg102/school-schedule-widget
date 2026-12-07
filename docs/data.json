@@ -3,7 +3,7 @@
   "class": "11.1",
   "location": "Берёзовая, 1",
   "source": "https://co-kudrovo-r41.gosweb.gosuslugi.ru/netcat_files/userfiles/Zamena_na_8_dekabrya.pdf",
-  "updatedAt": "2026-12-07T23:25+03:00",
+  "updatedAt": "2026-12-07T23:27+03:00",
   "page": 12,
   "lessons": [
     {
@@ -55,6 +55,15 @@
       "number": 6,
       "start": "12:40",
       "end": "13:20",
+      "subject": "ДЕНЬ ЛЭТИ",
+      "room": null,
+      "substitution": false,
+      "roomHighlighted": false
+    },
+    {
+      "number": 7,
+      "start": "13:30",
+      "end": "14:10",
       "subject": "ДЕНЬ ЛЭТИ",
       "room": null,
       "substitution": false,
