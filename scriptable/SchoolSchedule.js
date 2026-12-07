@@ -52,8 +52,8 @@ function addLesson(widget, lesson, day) {
   const row = widget.addStack();
   row.layoutHorizontally();
   row.centerAlignContent();
-  row.spacing = 6;
-  row.setPadding(4, 6, 4, 6);
+  row.spacing = 4;
+  row.setPadding(2, 5, 2, 5);
   row.cornerRadius = 9;
   if (active) {
     row.borderColor = Color.green();
@@ -66,42 +66,37 @@ function addLesson(widget, lesson, day) {
   num.textColor = Color.gray();
   num.minimumScaleFactor = 0.8;
 
-  const body = row.addStack();
-  body.layoutVertically();
-  body.spacing = 1;
-  body.centerAlignContent();
-
-  const titleLine = body.addStack();
-  titleLine.layoutHorizontally();
-  titleLine.centerAlignContent();
-  titleLine.spacing = 4;
-  const title = titleLine.addText(lesson.subject || "Урок");
-  title.font = Font.mediumSystemFont(12);
+  const title = row.addText(lesson.subject || "Урок");
+  title.font = Font.mediumSystemFont(10);
   title.lineLimit = 1;
-  title.minimumScaleFactor = 0.72;
+  title.minimumScaleFactor = 0.65;
   if (lesson.substitution) {
-    const replacement = titleLine.addText("замена");
+    const replacement = row.addText("замена");
     replacement.font = Font.boldSystemFont(8);
     replacement.textColor = Color.orange();
     replacement.lineLimit = 1;
   }
 
-  const details = [];
-  if (lesson.start && lesson.end) details.push(`${lesson.start}–${lesson.end}`);
-  if (lesson.room) details.push(`каб. ${lesson.room}`);
-  if (details.length) {
-    const sub = body.addText(details.join(" · "));
-    sub.font = Font.systemFont(9);
-    sub.textColor = lesson.roomHighlighted ? Color.orange() : Color.gray();
-    sub.lineLimit = 1;
+  row.addSpacer();
+  if (lesson.start && lesson.end) {
+    const time = row.addText(`${lesson.start}–${lesson.end}`);
+    time.font = Font.systemFont(8);
+    time.textColor = Color.gray();
+    time.lineLimit = 1;
   }
-  widget.addSpacer(2);
+  if (lesson.room) {
+    const room = row.addText(lesson.room);
+    room.font = Font.systemFont(8);
+    room.textColor = lesson.roomHighlighted ? Color.orange() : Color.gray();
+    room.lineLimit = 1;
+    room.minimumScaleFactor = 0.75;
+  }
 }
 
 function buildWidget(day) {
   const widget = new ListWidget();
-  widget.setPadding(11, 12, 9, 12);
-  widget.spacing = 2;
+  widget.setPadding(8, 10, 7, 10);
+  widget.spacing = 1;
   widget.refreshAfterDate = new Date(Date.now() + 30 * 60 * 1000);
   widget.url = SCHOOL_PAGE;
 
@@ -121,10 +116,10 @@ function buildWidget(day) {
   const date = widget.addText(russianDate(day.date));
   date.font = Font.boldSystemFont(15);
   date.lineLimit = 1;
-  widget.addSpacer(4);
+  widget.addSpacer(2);
 
   const family = config.widgetFamily || "medium";
-  const maxRows = family === "small" ? 3 : family === "large" ? 8 : 5;
+  const maxRows = family === "small" ? 3 : family === "large" ? 8 : 7;
   const lessons = day.lessons.slice(0, maxRows);
   if (!lessons.length) {
     const empty = widget.addText("Уроков нет");

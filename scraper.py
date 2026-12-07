@@ -24,16 +24,6 @@ PAGE_URL = "https://co-kudrovo-r41.gosweb.gosuslugi.ru/glavnoe/raspisanie/"
 MOSCOW = ZoneInfo("Europe/Moscow")
 CLASS_LABEL = "11.1"
 UA = "Mozilla/5.0 (compatible; SchoolScheduleWidget/1.0)"
-LESSON_TIMES = {
-    0: ("08:00", "08:20"),
-    1: ("08:30", "09:05"),
-    2: ("09:20", "09:55"),
-    3: ("10:10", "10:45"),
-    4: ("10:55", "11:30"),
-    5: ("11:50", "12:25"),
-    6: ("12:45", "13:20"),
-    7: ("13:30", "14:05"),
-}
 
 
 @dataclass
@@ -149,7 +139,7 @@ def locate_class(words: list[Word]) -> Word | None:
     return min(candidates, key=lambda w: w.y0) if candidates else None
 
 
-def class_bounds(page: fitz.Page, words: list[Word], header: Word) -> tuple[float, float, float]:
+def class_bounds(page: fitz.Page, words: list[Word], header: Word) -> tuple[float, float, float, float]:
     """Infer class columns from the header and the table's vector separators."""
     rules = horizontal_rules(page)
     # Header row spans the whole class group, while columns beneath it may split
@@ -186,7 +176,7 @@ def class_bounds(page: fitz.Page, words: list[Word], header: Word) -> tuple[floa
     # rule if the OCR label appears close to an edge.
     if not 80 <= x1 - x0 <= 350:
         raise RuntimeError("Необычная ширина колонки 11.1; отказ от неверного расписания")
-    return x0, x1, y_bottom
+    return x0, x1, y_top, y_bottom
 
 
 def yellow_ratio(image: Image.Image, box: tuple[float, float, float, float], scale: float) -> float:
@@ -206,20 +196,56 @@ def parse_class_page(page: fitz.Page, header_hint: Word | None = None) -> list[d
     header = header_hint or locate_class(words)
     if not header:
         return []
-    x0, x1, header_bottom = class_bounds(page, words, header)
-    rules = [y for y in horizontal_rules(page) if y > header_bottom + 2]
-    # Use the adjacent time column to identify actual timetable rows. This skips
-    # the 1/2 subgroup heading and remains correct when the table moves on page.
+    x0, x1, header_top, header_bottom = class_bounds(page, words, header)
+    rules = horizontal_rules(page)
+    # Timetable headings can sit above or below the lesson grid. Find each row
+    # from its printed start time in the adjacent time column, then use the
+    # nearest horizontal rules for that row's bounds.
+    time_x0, time_x1 = x0 - 95, x0 - 18
+    start_tokens = []
+    for word in digital_words:
+        cx = (word.x0 + word.x1) / 2
+        raw = word.text.strip().replace(",", ".")
+        match = re.fullmatch(r"(\d{1,2})[.:](\d{2})-", raw)
+        if match and time_x0 <= cx <= time_x1:
+            start_tokens.append((word, match))
+
     rows = []
-    for top, bottom in zip(rules, rules[1:]):
-        if not 24 <= bottom - top <= 105:
+    for token, match in sorted(start_tokens, key=lambda pair: pair[0].y0):
+        center_y = (token.y0 + token.y1) / 2
+        above = [y for y in rules if y < center_y]
+        below = [y for y in rules if y > center_y]
+        if not above or not below:
             continue
-        row_words = [w for w in words if top <= (w.y0 + w.y1) / 2 < bottom]
-        time_words = [w for w in row_words if x0 - 82 <= (w.x0 + w.x1) / 2 < x0]
-        has_time = any(re.search(r"\d{1,2}[.:]\d{2}", w.text) for w in time_words)
-        # OCR often separates the two sides of a range into adjacent tokens.
-        if has_time:
-            rows.append((top, bottom))
+        top, bottom = max(above), min(below)
+        if not 12 <= bottom - top <= 115:
+            continue
+        # Ignore the 11.1 title row itself and duplicate start labels.
+        if top < header_bottom and bottom > header_top:
+            continue
+        start = f"{int(match.group(1)):02d}:{match.group(2)}"
+        time_words = [w for w in digital_words
+                      if time_x0 <= (w.x0 + w.x1) / 2 <= time_x1
+                      and center_y < (w.y0 + w.y1) / 2 <= center_y + 28
+                      and re.fullmatch(r"\d{1,2}[.:,]\d{2}", w.text.strip())]
+        time_words.sort(key=lambda w: w.y0)
+        end = None
+        if time_words:
+            end_match = re.fullmatch(r"\d{1,2}[.:,](\d{2})", time_words[0].text.strip())
+            if end_match:
+                hour_match = re.search(r"(\d{1,2})[.:,]\d{2}", time_words[0].text.strip())
+                end = f"{int(hour_match.group(1)):02d}:{end_match.group(1)}"
+        number_words = [w for w in digital_words
+                        if x0 - 112 <= (w.x0 + w.x1) / 2 < x0 - 52
+                        and top - 2 <= (w.y0 + w.y1) / 2 < bottom + 2
+                        and re.fullmatch(r"[1-7]", w.text.strip())]
+        number_words.sort(key=lambda w: abs((w.y0 + w.y1) / 2 - center_y))
+        rows.append((top, bottom, start, end, int(number_words[0].text) if number_words else None))
+    # A time token can border two adjacent PDF shapes; retain one best band per
+    # start time and vertical position.
+    rows = list({(round((top + bottom) / 2, 1), start): (top, bottom, start, end, number)
+                 for top, bottom, start, end, number in rows}.values())
+    rows.sort(key=lambda row: row[0])
     if not rows:
         raise RuntimeError("В таблице не обнаружены строки уроков класса 11.1")
 
@@ -237,22 +263,10 @@ def parse_class_page(page: fitz.Page, header_hint: Word | None = None) -> list[d
                 vertical_segments.extend([(rect.x0, rect.y0, rect.y1), (rect.x1, rect.y0, rect.y1)])
     scale = 3.0
     lessons = []
-    for top, bottom in rows:
+    for row_index, (top, bottom, start_time, end_time, printed_number) in enumerate(rows, start=1):
         row_words = [w for w in words if top <= (w.y0 + w.y1) / 2 < bottom
                      and x0 - 82 <= (w.x0 + w.x1) / 2 < x0]
-        row_words.sort(key=lambda w: (w.y0, w.x0))
-        row_clock = " ".join(w.text for w in row_words).replace(",", ".")
-        clock_match = re.search(r"(\d{1,2})[.:](\d{2})", row_clock)
-        first_clock = tuple(map(int, clock_match.groups())) if clock_match else None
-        clock_numbers = {
-            (8, 0): 0, (8, 30): 1, (9, 20): 2, (10, 10): 3,
-            (10, 55): 4, (11, 50): 5, (12, 45): 6, (13, 30): 7,
-        }
-        # A long table can contain horizontal dividers from adjacent classes.
-        # Their band may hold the end of one time range; only use recognized
-        # lesson starts, never the trailing 09:05/09:55/etc. as extra lessons.
-        if first_clock not in clock_numbers:
-            continue
+        number = printed_number if printed_number is not None else (0 if start_time == "08:00" else row_index)
         # Split this row only if an actual vertical line crosses it. PDF tables
         # often merge subgroup 1 and 2 for a shared lesson.
         splits = sorted({x for x, y0, y1 in vertical_segments
@@ -265,7 +279,7 @@ def parse_class_page(page: fitz.Page, header_hint: Word | None = None) -> list[d
         for cell_x0, cell_x1 in cells:
             # Subject and cabinet are at the top of a lesson cell; cutting off
             # the lower teacher line makes the OCR less likely to mix it in.
-            content_fraction = 0.92 if first_clock == (8, 0) else 0.58
+            content_fraction = 0.92 if number == 0 else 0.68
             box = (cell_x0 + 1, top + 1, cell_x1 - 1, top + (bottom - top) * content_fraction)
             crop = image.crop(tuple(int(v * scale) for v in box))
             text = pytesseract.image_to_string(
@@ -294,7 +308,6 @@ def parse_class_page(page: fitz.Page, header_hint: Word | None = None) -> list[d
                       and re.search(r"[А-Яа-яЁёA-Za-z]{3,}", text)]
         texts = [t for t, _, _, _, _, _ in meaningful]
         full = " / ".join(texts)
-        number = clock_numbers[first_clock]
         if not meaningful:
             continue
         room_match = re.search(r"\b\d[.,]\d[.,]\d{2,}(?:[-/]\d[.,]?\d+)?\b", full)
@@ -345,8 +358,8 @@ def parse_class_page(page: fitz.Page, header_hint: Word | None = None) -> list[d
             continue
         lessons.append({
             "number": number,
-            "start": LESSON_TIMES[number][0] if number in LESSON_TIMES else None,
-            "end": LESSON_TIMES[number][1] if number in LESSON_TIMES else None,
+            "start": start_time,
+            "end": end_time,
             "subject": subject,
             "room": room,
             "substitution": is_substitution,
