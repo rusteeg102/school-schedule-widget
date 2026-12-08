@@ -1,17 +1,17 @@
 {
-  "date": "2026-12-08",
+  "date": "2026-12-09",
   "class": "11.1",
   "location": "Берёзовая, 1",
-  "source": "https://co-kudrovo-r41.gosweb.gosuslugi.ru/netcat_files/userfiles/Zamena_na_8_dekabrya.pdf",
-  "updatedAt": "2026-12-08T05:43+03:00",
-  "page": 12,
+  "source": "https://co-kudrovo-r41.gosweb.gosuslugi.ru/netcat_files/userfiles/Zamena_na_9_dekabrya.pdf",
+  "updatedAt": "2026-12-08T17:49+03:00",
+  "page": 13,
   "lessons": [
     {
       "number": 1,
       "start": "08:00",
       "end": "08:40",
-      "subject": "Английский язык",
-      "room": "4.2.28",
+      "subject": "Алгебра",
+      "room": "3.4.04-1",
       "substitution": false,
       "roomHighlighted": false
     },
@@ -19,17 +19,8 @@
       "number": 2,
       "start": "08:55",
       "end": "09:35",
-      "subject": "Обществознание",
-      "room": "4.2.05",
-      "substitution": false,
-      "roomHighlighted": false
-    },
-    {
-      "number": 3,
-      "start": "09:50",
-      "end": "10:30",
-      "subject": "АКР по русскому языку",
-      "room": "4.2.03",
+      "subject": "Алгебра",
+      "room": "3.4.04-1",
       "substitution": false,
       "roomHighlighted": false
     },
@@ -37,8 +28,8 @@
       "number": 4,
       "start": "10:40",
       "end": "11:20",
-      "subject": "Информатика",
-      "room": "3.2.07 / 3.2.08",
+      "subject": "Химия",
+      "room": "4.2.08",
       "substitution": false,
       "roomHighlighted": false
     },
@@ -46,26 +37,8 @@
       "number": 5,
       "start": "11:40",
       "end": "12:20",
-      "subject": "ДЕНЬ ЛЭТИ",
-      "room": null,
-      "substitution": false,
-      "roomHighlighted": false
-    },
-    {
-      "number": 6,
-      "start": "12:40",
-      "end": "13:20",
-      "subject": "ДЕНЬ ЛЭТИ",
-      "room": null,
-      "substitution": false,
-      "roomHighlighted": false
-    },
-    {
-      "number": 7,
-      "start": "13:30",
-      "end": "14:10",
-      "subject": "ДЕНЬ ЛЭТИ",
-      "room": null,
+      "subject": "История",
+      "room": "4.2.06",
       "substitution": false,
       "roomHighlighted": false
     }
