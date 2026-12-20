@@ -1,64 +1,64 @@
 {
-  "date": "2026-12-19",
+  "date": "2026-12-21",
   "class": "11.1",
   "location": "Берёзовая, 1",
-  "source": "https://co-kudrovo-r41.gosweb.gosuslugi.ru/netcat_files/userfiles/Zamena_na_19_dekabrya.pdf",
-  "updatedAt": "2026-12-18T20:57+03:00",
-  "page": 4,
+  "source": "https://co-kudrovo-r41.gosweb.gosuslugi.ru/netcat_files/userfiles/Zamena_na_21_dekabrya_1.pdf",
+  "updatedAt": "2026-12-20T20:35+03:00",
+  "page": 14,
   "lessons": [
     {
-      "number": 1,
-      "start": "12:40",
-      "end": "13:20",
-      "subject": "Биология",
-      "room": "4.2.37",
+      "number": 3,
+      "start": "10:10",
+      "end": "10:45",
+      "subject": "Геометрия",
+      "room": "4.2.19",
       "substitution": false,
       "roomHighlighted": false
     },
     {
-      "number": 2,
-      "start": "13:30",
-      "end": "14:10",
+      "number": 4,
+      "start": "10:55",
+      "end": "11:30",
+      "subject": "Литература",
+      "room": "2.2.05",
+      "substitution": false,
+      "roomHighlighted": false
+    },
+    {
+      "number": 5,
+      "start": "11:50",
+      "end": "12:25",
+      "subject": "Литература",
+      "room": "2.2.05",
+      "substitution": false,
+      "roomHighlighted": false
+    },
+    {
+      "number": 6,
+      "start": "12:45",
+      "end": "13:20",
       "subject": "Физика",
       "room": "2.2.07",
       "substitution": false,
       "roomHighlighted": false
     },
     {
-      "number": 0,
-      "start": "08:00",
-      "end": "08:40",
+      "number": 5,
+      "start": "13:30",
+      "end": "13:50",
       "subject": "Классный час",
       "room": "2.2.08",
-      "substitution": true,
-      "roomHighlighted": true
+      "substitution": false,
+      "roomHighlighted": false
     },
     {
-      "number": 4,
-      "start": "08:55",
-      "end": "09:35",
-      "subject": "Репетиционный ЕГЭ по физике",
-      "room": "2.2.08",
-      "substitution": true,
-      "roomHighlighted": true
-    },
-    {
-      "number": 5,
-      "start": "09:50",
-      "end": "10:30",
-      "subject": "Репетицио нный ЕГЭ / Геометрия",
-      "room": "2.2.08 / 3.4.04-1",
-      "substitution": true,
-      "roomHighlighted": true
-    },
-    {
-      "number": 6,
-      "start": "10:40",
-      "end": "11:20",
-      "subject": "Репетицио нный ЕГЭ / \"Технология современного 15174",
-      "room": "2.2.08 / 4.2.12-4",
-      "substitution": true,
-      "roomHighlighted": true
+      "number": 0,
+      "start": "08:00",
+      "end": "08:20",
+      "subject": "Классный час",
+      "room": "3.4.04-1",
+      "substitution": false,
+      "roomHighlighted": false
     }
   ]
 }
