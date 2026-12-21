@@ -1,62 +1,53 @@
 {
-  "date": "2026-12-21",
+  "date": "2026-12-22",
   "class": "11.1",
   "location": "Берёзовая, 1",
-  "source": "https://co-kudrovo-r41.gosweb.gosuslugi.ru/netcat_files/userfiles/Zamena_na_21_dekabrya_1.pdf",
-  "updatedAt": "2026-12-20T20:35+03:00",
-  "page": 14,
+  "source": "https://co-kudrovo-r41.gosweb.gosuslugi.ru/netcat_files/userfiles/Zamena_na_22_dekabrya.pdf",
+  "updatedAt": "2026-12-22T00:24+03:00",
+  "page": 12,
   "lessons": [
     {
+      "number": 1,
+      "start": "08:00",
+      "end": "08:40",
+      "subject": "Английский язык",
+      "room": "4.2.28 / 4.2.25",
+      "substitution": false,
+      "roomHighlighted": false
+    },
+    {
+      "number": 2,
+      "start": "08:55",
+      "end": "09:35",
+      "subject": "Обществознание",
+      "room": "4.2.05",
+      "substitution": false,
+      "roomHighlighted": false
+    },
+    {
       "number": 3,
-      "start": "10:10",
-      "end": "10:45",
-      "subject": "Геометрия",
-      "room": "4.2.19",
+      "start": "09:50",
+      "end": "10:30",
+      "subject": "Информатика",
+      "room": "3.2.07 / 3.2.08",
       "substitution": false,
       "roomHighlighted": false
     },
     {
       "number": 4,
-      "start": "10:55",
-      "end": "11:30",
-      "subject": "Литература",
-      "room": "2.2.05",
-      "substitution": false,
-      "roomHighlighted": false
-    },
-    {
-      "number": 5,
-      "start": "11:50",
-      "end": "12:25",
-      "subject": "Литература",
-      "room": "2.2.05",
+      "start": "10:40",
+      "end": "11:20",
+      "subject": "Информатика",
+      "room": "3.2.07 / 3.2.08",
       "substitution": false,
       "roomHighlighted": false
     },
     {
       "number": 6,
-      "start": "12:45",
+      "start": "12:40",
       "end": "13:20",
-      "subject": "Физика",
-      "room": "2.2.07",
-      "substitution": false,
-      "roomHighlighted": false
-    },
-    {
-      "number": 5,
-      "start": "13:30",
-      "end": "13:50",
-      "subject": "Классный час",
-      "room": "2.2.08",
-      "substitution": false,
-      "roomHighlighted": false
-    },
-    {
-      "number": 0,
-      "start": "08:00",
-      "end": "08:20",
-      "subject": "Классный час",
-      "room": "3.4.04-1",
+      "subject": "Индивидуальный проект",
+      "room": "4.2.30",
       "substitution": false,
       "roomHighlighted": false
     }
